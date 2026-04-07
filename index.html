@@ -1,0 +1,1683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cursor AI - Test Automation Workflow</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg-primary: #0a0a0f;
+    --bg-secondary: #12121a;
+    --bg-card: #1a1a2e;
+    --bg-code: #0d1117;
+    --text-primary: #e8e8f0;
+    --text-secondary: #9898b0;
+    --text-muted: #6868a0;
+    --accent-blue: #6c63ff;
+    --accent-cyan: #00d4ff;
+    --accent-green: #00e676;
+    --accent-orange: #ff9100;
+    --accent-pink: #ff4081;
+    --accent-purple: #b388ff;
+    --gradient-1: linear-gradient(135deg, #6c63ff 0%, #00d4ff 100%);
+    --gradient-2: linear-gradient(135deg, #ff4081 0%, #ff9100 100%);
+    --gradient-3: linear-gradient(135deg, #00e676 0%, #00d4ff 100%);
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  .slide-container {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .slide {
+    display: none;
+    width: 100%;
+    height: 100%;
+    padding: 50px 70px;
+    flex-direction: column;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .slide.active { display: flex; }
+
+  .slide-number {
+    position: fixed;
+    bottom: 25px;
+    right: 35px;
+    font-size: 13px;
+    color: var(--text-muted);
+    font-weight: 500;
+    z-index: 100;
+  }
+
+  .progress-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 3px;
+    background: var(--gradient-1);
+    transition: width 0.4s ease;
+    z-index: 100;
+  }
+
+  .nav-hint { display: none; }
+
+  /* Navigation Controls */
+  .nav-controls {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    height: 56px; background: rgba(10,10,15,0.95);
+    border-top: 1px solid rgba(255,255,255,0.06);
+    display: flex; align-items: center; justify-content: center; gap: 16px;
+    z-index: 200; backdrop-filter: blur(12px);
+  }
+
+  .nav-btn {
+    background: var(--bg-card); border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text-primary); border-radius: 10px; padding: 10px 20px;
+    font-size: 14px; font-weight: 500; cursor: pointer;
+    font-family: 'Inter', sans-serif; transition: all 0.2s ease;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .nav-btn:hover { background: rgba(108,99,255,0.2); border-color: var(--accent-blue); }
+  .nav-btn:active { transform: scale(0.96); }
+  .nav-btn.primary { background: var(--accent-blue); border-color: var(--accent-blue); }
+  .nav-btn.primary:hover { background: #5a52e0; }
+  .nav-btn:disabled { opacity: 0.3; cursor: default; }
+  .nav-btn:disabled:hover { background: var(--bg-card); border-color: rgba(255,255,255,0.1); }
+
+  .slide-counter {
+    font-size: 14px; color: var(--text-secondary); font-weight: 600;
+    min-width: 70px; text-align: center;
+  }
+
+  /* Menu Button & Panel */
+  .menu-btn {
+    position: fixed; top: 16px; right: 16px; z-index: 300;
+    background: var(--bg-card); border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text-primary); border-radius: 10px; padding: 10px 16px;
+    font-size: 13px; font-weight: 500; cursor: pointer;
+    font-family: 'Inter', sans-serif; transition: all 0.2s ease;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .menu-btn:hover { background: rgba(108,99,255,0.2); border-color: var(--accent-blue); }
+
+  .menu-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    z-index: 250; backdrop-filter: blur(4px);
+  }
+  .menu-overlay.open { display: block; }
+
+  .slide-menu {
+    display: none; position: fixed; top: 0; right: 0; bottom: 0;
+    width: 340px; background: var(--bg-secondary);
+    border-left: 1px solid rgba(255,255,255,0.08);
+    z-index: 300; overflow-y: auto; padding: 20px;
+  }
+  .slide-menu.open { display: block; }
+
+  .slide-menu h3 {
+    font-size: 16px; margin-bottom: 16px; color: var(--text-primary);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .slide-menu .close-btn {
+    background: none; border: none; color: var(--text-muted);
+    font-size: 22px; cursor: pointer; padding: 4px 8px;
+  }
+  .slide-menu .close-btn:hover { color: var(--text-primary); }
+
+  .menu-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px; border-radius: 8px; cursor: pointer;
+    transition: background 0.2s ease; margin-bottom: 4px;
+    border: 1px solid transparent;
+  }
+  .menu-item:hover { background: rgba(108,99,255,0.1); }
+  .menu-item.active { background: rgba(108,99,255,0.15); border-color: rgba(108,99,255,0.3); }
+
+  .menu-item .num {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--bg-card); display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: var(--text-muted); flex-shrink: 0;
+  }
+  .menu-item.active .num { background: var(--accent-blue); color: white; }
+
+  .menu-item .title { font-size: 13px; color: var(--text-secondary); line-height: 1.3; }
+  .menu-item.active .title { color: var(--text-primary); font-weight: 500; }
+
+  /* Help tooltip */
+  .help-btn {
+    position: fixed; top: 16px; right: 130px; z-index: 300;
+    background: var(--bg-card); border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text-muted); border-radius: 50%; width: 36px; height: 36px;
+    font-size: 16px; cursor: pointer; font-family: 'Inter', sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s ease;
+  }
+  .help-btn:hover { background: rgba(108,99,255,0.2); color: var(--text-primary); }
+
+  .help-panel {
+    display: none; position: fixed; top: 60px; right: 130px;
+    background: var(--bg-card); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px; padding: 16px 20px; z-index: 300;
+    min-width: 220px; box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+  }
+  .help-panel.open { display: block; }
+  .help-panel h4 { font-size: 13px; color: var(--text-primary); margin-bottom: 10px; }
+  .help-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 12px; }
+  .help-row .key { color: var(--accent-cyan); font-family: 'JetBrains Mono', monospace; }
+  .help-row .action { color: var(--text-secondary); }
+
+  /* Adjust slide padding for nav bar */
+  .slide { padding-bottom: 70px; }
+
+  /* Touch swipe support indicator */
+  @media (max-width: 768px) {
+    .slide { padding: 30px 24px 70px; }
+    h2 { font-size: 26px; }
+    .cards-grid { grid-template-columns: 1fr; }
+    .cards-grid.two-col { grid-template-columns: 1fr; }
+    .cards-grid.four-col { grid-template-columns: 1fr 1fr; }
+    .two-col-layout { grid-template-columns: 1fr; }
+    .comparison { grid-template-columns: 1fr; }
+    .mcp-visual { flex-direction: column; gap: 16px; }
+    .flow-steps { flex-direction: column; align-items: stretch; }
+    .flow-arrow { transform: rotate(90deg); text-align: center; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .title-slide h1 { font-size: 30px; }
+    .slide-menu { width: 85vw; }
+    .nav-btn { padding: 10px 14px; font-size: 13px; }
+  }
+
+  .title-slide { text-align: center; justify-content: center; align-items: center; }
+
+  .title-slide .logo-icon {
+    width: 80px; height: 80px;
+    background: var(--gradient-1);
+    border-radius: 20px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px; margin: 0 auto 40px;
+    box-shadow: 0 20px 60px rgba(108, 99, 255, 0.3);
+  }
+
+  .title-slide h1 {
+    font-size: 52px; font-weight: 800;
+    background: var(--gradient-1);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text; line-height: 1.2; margin-bottom: 20px;
+  }
+
+  .title-slide .subtitle { font-size: 22px; color: var(--text-secondary); font-weight: 400; margin-bottom: 50px; }
+  .title-slide .author { font-size: 16px; color: var(--text-muted); }
+  .title-slide .author span { color: var(--accent-cyan); font-weight: 600; }
+
+  h2 { font-size: 38px; font-weight: 700; margin-bottom: 8px; line-height: 1.2; }
+  h2 .gradient-text { background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  h3 { font-size: 24px; font-weight: 600; margin-bottom: 20px; color: var(--text-primary); }
+
+  .section-label {
+    font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 3px;
+    margin-bottom: 12px; display: inline-block; padding: 5px 14px; border-radius: 20px;
+    background: rgba(108, 99, 255, 0.15); color: var(--accent-blue);
+  }
+  .section-label.green { background: rgba(0, 230, 118, 0.15); color: var(--accent-green); }
+  .section-label.orange { background: rgba(255, 145, 0, 0.15); color: var(--accent-orange); }
+  .section-label.pink { background: rgba(255, 64, 129, 0.15); color: var(--accent-pink); }
+  .section-label.purple { background: rgba(179, 136, 255, 0.15); color: var(--accent-purple); }
+
+  .subtitle-text { font-size: 17px; color: var(--text-secondary); margin-bottom: 30px; line-height: 1.6; max-width: 750px; }
+
+  .cards-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 16px; }
+  .cards-grid.two-col { grid-template-columns: repeat(2, 1fr); }
+  .cards-grid.four-col { grid-template-columns: repeat(4, 1fr); }
+
+  .card {
+    background: var(--bg-card); border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 14px; padding: 26px; transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+  .card:hover { transform: translateY(-3px); box-shadow: 0 16px 36px rgba(0,0,0,0.3); }
+
+  .card-icon {
+    width: 44px; height: 44px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; margin-bottom: 16px;
+  }
+  .card-icon.blue { background: rgba(108, 99, 255, 0.2); }
+  .card-icon.cyan { background: rgba(0, 212, 255, 0.2); }
+  .card-icon.green { background: rgba(0, 230, 118, 0.2); }
+  .card-icon.orange { background: rgba(255, 145, 0, 0.2); }
+  .card-icon.pink { background: rgba(255, 64, 129, 0.2); }
+  .card-icon.purple { background: rgba(179, 136, 255, 0.2); }
+
+  .card h4 { font-size: 16px; font-weight: 600; margin-bottom: 8px; color: var(--text-primary); }
+  .card p { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+
+  .code-block {
+    background: var(--bg-code); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 20px 24px;
+    font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.7;
+    overflow-x: auto; margin: 12px 0; white-space: pre;
+  }
+  .code-block.small { font-size: 12px; line-height: 1.6; padding: 16px 20px; }
+
+  .code-block .comment { color: #6a737d; }
+  .code-block .keyword { color: #ff7b72; }
+  .code-block .string { color: #a5d6ff; }
+  .code-block .function { color: #d2a8ff; }
+  .code-block .type { color: #79c0ff; }
+  .code-block .property { color: #ffa657; }
+  .code-block .file-path { color: #7ee787; }
+
+  .two-col-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; align-items: start; margin-top: 16px; }
+  .two-col-layout.wide-right { grid-template-columns: 2fr 3fr; }
+  .two-col-layout.wide-left { grid-template-columns: 3fr 2fr; }
+
+  .feature-list { list-style: none; padding: 0; }
+  .feature-list li {
+    font-size: 15px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+    display: flex; align-items: center; gap: 12px; color: var(--text-secondary);
+  }
+  .feature-list li:last-child { border-bottom: none; }
+  .feature-list .icon {
+    width: 28px; height: 28px; border-radius: 7px;
+    display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0;
+  }
+  .feature-list .icon.check { background: rgba(0, 230, 118, 0.15); }
+
+  .comparison { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 16px; }
+  .comparison .bad { border-left: 3px solid var(--accent-pink); padding-left: 18px; }
+  .comparison .good { border-left: 3px solid var(--accent-green); padding-left: 18px; }
+  .comparison .label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 10px; }
+  .comparison .bad .label { color: var(--accent-pink); }
+  .comparison .good .label { color: var(--accent-green); }
+
+  .flow-steps { display: flex; align-items: center; gap: 10px; margin: 24px 0; flex-wrap: wrap; }
+  .flow-step {
+    background: var(--bg-card); border: 1px solid rgba(255,255,255,0.08);
+    padding: 14px 20px; border-radius: 10px; font-size: 13px; font-weight: 500; text-align: center; min-width: 115px;
+  }
+  .flow-step .step-icon { font-size: 22px; margin-bottom: 6px; }
+  .flow-arrow { color: var(--accent-cyan); font-size: 18px; font-weight: bold; }
+
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin: 24px 0; }
+  .stat-card {
+    background: var(--bg-card); border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 14px; padding: 24px; text-align: center;
+  }
+  .stat-card .number {
+    font-size: 36px; font-weight: 800;
+    background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .stat-card .label { font-size: 13px; color: var(--text-secondary); margin-top: 6px; }
+
+  .timeline { margin: 16px 0; padding-left: 26px; border-left: 2px solid rgba(108, 99, 255, 0.3); }
+  .timeline-item { position: relative; padding: 12px 0 12px 20px; }
+  .timeline-item::before {
+    content: ''; position: absolute; left: -32px; top: 18px;
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent-blue); box-shadow: 0 0 10px rgba(108, 99, 255, 0.5);
+  }
+  .timeline-item .time { font-size: 11px; color: var(--accent-cyan); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+  .timeline-item .desc { font-size: 14px; color: var(--text-secondary); margin-top: 3px; }
+
+  .mcp-visual { display: flex; align-items: center; justify-content: center; gap: 32px; margin: 30px 0; }
+  .mcp-box {
+    background: var(--bg-card); border: 1px solid rgba(255,255,255,0.08);
+    padding: 24px 32px; border-radius: 14px; text-align: center; min-width: 140px;
+  }
+  .mcp-box .icon { font-size: 32px; margin-bottom: 8px; }
+  .mcp-box .name { font-size: 15px; font-weight: 600; }
+  .mcp-connector { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .mcp-connector .arrows { font-size: 22px; color: var(--accent-cyan); }
+  .mcp-connector .label { font-size: 10px; color: var(--text-muted); font-weight: 500; text-transform: uppercase; letter-spacing: 1px; }
+
+  .highlight-box {
+    background: linear-gradient(135deg, rgba(108, 99, 255, 0.1) 0%, rgba(0, 212, 255, 0.1) 100%);
+    border: 1px solid rgba(108, 99, 255, 0.2); border-radius: 10px;
+    padding: 16px 24px; margin: 12px 0; font-size: 14px; line-height: 1.5; color: var(--text-secondary);
+  }
+  .highlight-box strong { color: var(--accent-cyan); }
+  .highlight-box.warn {
+    background: linear-gradient(135deg, rgba(255, 145, 0, 0.1) 0%, rgba(255, 64, 129, 0.1) 100%);
+    border: 1px solid rgba(255, 145, 0, 0.2);
+  }
+  .highlight-box.warn strong { color: var(--accent-orange); }
+
+  .tag { display: inline-block; padding: 3px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; margin: 2px; }
+  .tag.blue { background: rgba(108, 99, 255, 0.2); color: var(--accent-blue); }
+  .tag.green { background: rgba(0, 230, 118, 0.2); color: var(--accent-green); }
+  .tag.cyan { background: rgba(0, 212, 255, 0.2); color: var(--accent-cyan); }
+  .tag.orange { background: rgba(255, 145, 0, 0.2); color: var(--accent-orange); }
+
+  .bg-glow {
+    position: absolute; width: 350px; height: 350px; border-radius: 50%;
+    filter: blur(120px); opacity: 0.12; pointer-events: none;
+  }
+  .bg-glow.blue { background: var(--accent-blue); }
+  .bg-glow.cyan { background: var(--accent-cyan); }
+  .bg-glow.pink { background: var(--accent-pink); }
+  .bg-glow.orange { background: var(--accent-orange); }
+
+  .agenda-item { display: flex; align-items: center; gap: 20px; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .agenda-item:last-child { border-bottom: none; }
+  .agenda-num {
+    width: 44px; height: 44px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 700; flex-shrink: 0;
+  }
+  .agenda-num.n1 { background: rgba(108, 99, 255, 0.2); color: var(--accent-blue); }
+  .agenda-num.n2 { background: rgba(0, 230, 118, 0.2); color: var(--accent-green); }
+  .agenda-num.n3 { background: rgba(255, 145, 0, 0.2); color: var(--accent-orange); }
+  .agenda-num.n4 { background: rgba(179, 136, 255, 0.2); color: var(--accent-purple); }
+  .agenda-num.n5 { background: rgba(255, 64, 129, 0.2); color: var(--accent-pink); }
+  .agenda-content h4 { font-size: 18px; font-weight: 600; margin-bottom: 3px; }
+  .agenda-content p { font-size: 13px; color: var(--text-secondary); }
+
+  .step-box {
+    background: var(--bg-card); border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 12px; padding: 20px 24px; margin: 10px 0;
+    display: flex; gap: 16px; align-items: flex-start;
+  }
+  .step-num {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--gradient-1); display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 700; flex-shrink: 0; color: white;
+  }
+  .step-content h4 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .step-content p { font-size: 13px; color: var(--text-secondary); line-height: 1.4; }
+  .step-content code { color: var(--accent-cyan); font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(25px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .slide.active > * { animation: fadeInUp 0.4s ease forwards; }
+  .slide.active > *:nth-child(2) { animation-delay: 0.08s; }
+  .slide.active > *:nth-child(3) { animation-delay: 0.16s; }
+  .slide.active > *:nth-child(4) { animation-delay: 0.24s; }
+  .slide.active > *:nth-child(5) { animation-delay: 0.32s; }
+  .slide.active > *:nth-child(6) { animation-delay: 0.40s; }
+</style>
+</head>
+<body>
+
+<div class="progress-bar" id="progressBar"></div>
+
+<!-- Help Button -->
+<button class="help-btn" onclick="toggleHelp()" title="Keyboard shortcuts">?</button>
+<div class="help-panel" id="helpPanel">
+  <h4>Keyboard Shortcuts</h4>
+  <div class="help-row"><span class="key">&#x2192; / Space</span><span class="action">Next slide</span></div>
+  <div class="help-row"><span class="key">&#x2190;</span><span class="action">Previous slide</span></div>
+  <div class="help-row"><span class="key">Home</span><span class="action">First slide</span></div>
+  <div class="help-row"><span class="key">End</span><span class="action">Last slide</span></div>
+  <div class="help-row"><span class="key">M</span><span class="action">Open menu</span></div>
+  <div class="help-row"><span class="key">Esc</span><span class="action">Close menu</span></div>
+  <div class="help-row"><span class="key">Swipe</span><span class="action">Mobile navigate</span></div>
+</div>
+
+<!-- Menu Button -->
+<button class="menu-btn" onclick="toggleMenu()">&#x2630; Menu</button>
+
+<!-- Menu Overlay -->
+<div class="menu-overlay" id="menuOverlay" onclick="toggleMenu()"></div>
+
+<!-- Slide Menu -->
+<div class="slide-menu" id="slideMenu">
+  <h3>
+    Slides
+    <button class="close-btn" onclick="toggleMenu()">&times;</button>
+  </h3>
+  <div id="menuItems"></div>
+</div>
+
+<!-- Bottom Nav Controls -->
+<div class="nav-controls">
+  <button class="nav-btn" id="btnFirst" onclick="goSlide(1)" title="First slide">&#x23EE; First</button>
+  <button class="nav-btn" id="btnPrev" onclick="goSlide(currentSlide-1)" title="Previous">&#x2190; Prev</button>
+  <span class="slide-counter" id="slideCounter">1 / 24</span>
+  <button class="nav-btn primary" id="btnNext" onclick="goSlide(currentSlide+1)" title="Next">Next &#x2192;</button>
+  <button class="nav-btn" id="btnLast" onclick="goSlide(totalSlides)" title="Last slide">Last &#x23ED;</button>
+</div>
+
+<div class="slide-container">
+
+  <!-- ==================== SLIDE 1: Title ==================== -->
+  <div class="slide title-slide active" id="slide-1">
+    <div class="bg-glow blue" style="top:-100px;right:-100px;"></div>
+    <div class="bg-glow cyan" style="bottom:-150px;left:-100px;"></div>
+    <div class="logo-icon">AI</div>
+    <h1>Supercharging Test Automation<br>with Cursor AI</h1>
+    <p class="subtitle">Setup &bull; Rules &bull; Bulk Editing &bull; Jira &amp; GitHub MCP</p>
+    <p class="author">Presented by <span>Neha Khan</span> &bull; QA Automation &bull; Simpplr</p>
+  </div>
+
+  <!-- ==================== SLIDE 2: Agenda ==================== -->
+  <div class="slide" id="slide-2">
+    <div class="bg-glow blue" style="top:-200px;right:-200px;"></div>
+    <span class="section-label">Overview</span>
+    <h2>What We'll Cover Today</h2>
+    <div style="margin-top:20px; max-width:720px;">
+      <div class="agenda-item">
+        <div class="agenda-num n1">1</div>
+        <div class="agenda-content">
+          <h4>MCP Setup &amp; Configuration</h4>
+          <p>How to configure Jira MCP, GitHub MCP, and Playwright MCP in Cursor</p>
+        </div>
+      </div>
+      <div class="agenda-item">
+        <div class="agenda-num n2">2</div>
+        <div class="agenda-content">
+          <h4>Cursor Rules &mdash; Setup &amp; Usage</h4>
+          <p>How to create rules that enforce coding standards automatically</p>
+        </div>
+      </div>
+      <div class="agenda-item">
+        <div class="agenda-num n3">3</div>
+        <div class="agenda-content">
+          <h4>Jira MCP &mdash; Usage &amp; Examples</h4>
+          <p>Read tickets, create test cases, link issues &mdash; all from IDE</p>
+        </div>
+      </div>
+      <div class="agenda-item">
+        <div class="agenda-num n4">4</div>
+        <div class="agenda-content">
+          <h4>GitHub MCP &mdash; Usage &amp; Examples</h4>
+          <p>Create PRs, read review comments, check PR status from IDE</p>
+        </div>
+      </div>
+      <div class="agenda-item">
+        <div class="agenda-num n5">5</div>
+        <div class="agenda-content">
+          <h4>Bulk Editing &amp; Full Workflow Demo</h4>
+          <p>Multi-file edits in one prompt + end-to-end automation workflow</p>
+        </div>
+      </div>
+      <div class="agenda-item">
+        <div class="agenda-num n1">6</div>
+        <div class="agenda-content">
+          <h4>Beyond Basics &mdash; 10 More Superpowers</h4>
+          <p>Debugging, code generation, flaky tests, code review, CI/CD, skills, browser testing</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 3: What is MCP ==================== -->
+  <div class="slide" id="slide-3">
+    <div class="bg-glow orange" style="top:-100px;left:-100px;"></div>
+    <span class="section-label orange">Section 1 &mdash; MCP Setup</span>
+    <h2>What is <span class="gradient-text">MCP</span>? (Model Context Protocol)</h2>
+    <p class="subtitle-text">MCP is an open protocol that lets AI assistants like Cursor connect to external tools &mdash; Jira, GitHub, databases, browsers &mdash; using a standard interface.</p>
+    <div class="mcp-visual">
+      <div class="mcp-box" style="border-top:3px solid var(--accent-blue);">
+        <div class="icon">&#x1F916;</div>
+        <div class="name">Cursor AI</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Your IDE</div>
+      </div>
+      <div class="mcp-connector">
+        <div class="arrows">&#x27F7;</div>
+        <div class="label">MCP Protocol</div>
+      </div>
+      <div class="mcp-box" style="border-top:3px solid var(--accent-orange);">
+        <div class="icon">&#x1F4CB;</div>
+        <div class="name">Jira</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Issue Tracking</div>
+      </div>
+      <div class="mcp-connector">
+        <div class="arrows">&#x27F7;</div>
+        <div class="label">MCP Protocol</div>
+      </div>
+      <div class="mcp-box" style="border-top:3px solid var(--text-primary);">
+        <div class="icon">&#x1F4E6;</div>
+        <div class="name">GitHub</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Code &amp; PRs</div>
+      </div>
+      <div class="mcp-connector">
+        <div class="arrows">&#x27F7;</div>
+        <div class="label">MCP Protocol</div>
+      </div>
+      <div class="mcp-box" style="border-top:3px solid var(--accent-green);">
+        <div class="icon">&#x1F3AD;</div>
+        <div class="name">Playwright</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Browser</div>
+      </div>
+    </div>
+    <div class="highlight-box">
+      <strong>Key Benefit:</strong> No context switching. Read a Jira ticket, write code, create a PR, run browser tests &mdash; all without leaving your IDE.
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 4: MCP Config File ==================== -->
+  <div class="slide" id="slide-4">
+    <div class="bg-glow orange" style="bottom:-200px;right:-100px;"></div>
+    <span class="section-label orange">Section 1 &mdash; MCP Setup</span>
+    <h2>How to Configure MCP in Cursor</h2>
+    <div class="two-col-layout wide-right">
+      <div>
+        <h3 style="font-size:18px;margin-bottom:16px;">Setup Steps</h3>
+        <div class="step-box">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <h4>Open Cursor Settings</h4>
+            <p><code>Cmd + Shift + J</code> &rarr; or go to<br><code>Cursor &gt; Settings &gt; MCP</code></p>
+          </div>
+        </div>
+        <div class="step-box">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <h4>Click "+ Add new MCP server"</h4>
+            <p>Or edit the config file directly at:<br><code>~/.cursor/mcp.json</code></p>
+          </div>
+        </div>
+        <div class="step-box">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <h4>Add Server Config</h4>
+            <p>Each MCP server needs: <code>command</code>, <code>args</code>, and optional <code>env</code> variables</p>
+          </div>
+        </div>
+        <div class="step-box">
+          <div class="step-num">4</div>
+          <div class="step-content">
+            <h4>Restart Cursor</h4>
+            <p>Reload window to activate new MCP servers</p>
+          </div>
+        </div>
+      </div>
+      <div>
+        <h3 style="font-size:18px;margin-bottom:16px;">Config File: <code style="color:var(--accent-cyan);">~/.cursor/mcp.json</code></h3>
+        <div class="code-block small">
+{
+  <span class="property">"mcpServers"</span>: {
+
+    <span class="comment">// Jira MCP Server</span>
+    <span class="string">"jira"</span>: {
+      <span class="property">"command"</span>: <span class="string">"npx"</span>,
+      <span class="property">"args"</span>: [<span class="string">"-y"</span>, <span class="string">"@aashari/mcp-server-atlassian-jira"</span>],
+      <span class="property">"env"</span>: {
+        <span class="property">"ATLASSIAN_SITE_NAME"</span>: <span class="string">"your-site"</span>,
+        <span class="property">"ATLASSIAN_USER_EMAIL"</span>: <span class="string">"you@company.com"</span>,
+        <span class="property">"ATLASSIAN_API_TOKEN"</span>: <span class="string">"your-api-token"</span>
+      }
+    },
+
+    <span class="comment">// GitHub MCP Server</span>
+    <span class="string">"github"</span>: {
+      <span class="property">"command"</span>: <span class="string">"npx"</span>,
+      <span class="property">"args"</span>: [<span class="string">"-y"</span>, <span class="string">"@modelcontextprotocol/server-github"</span>],
+      <span class="property">"env"</span>: {
+        <span class="property">"GITHUB_PERSONAL_ACCESS_TOKEN"</span>: <span class="string">"ghp_xxxx"</span>
+      }
+    },
+
+    <span class="comment">// Playwright MCP Server</span>
+    <span class="string">"playwright"</span>: {
+      <span class="property">"command"</span>: <span class="string">"npx"</span>,
+      <span class="property">"args"</span>: [<span class="string">"@playwright/mcp@latest"</span>, <span class="string">"--isolated"</span>]
+    }
+  }
+}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 5: Jira MCP Setup Details ==================== -->
+  <div class="slide" id="slide-5">
+    <div class="bg-glow orange" style="top:-150px;right:-150px;"></div>
+    <span class="section-label orange">Section 1 &mdash; MCP Setup</span>
+    <h2>Jira MCP &mdash; Setup &amp; Prerequisites</h2>
+    <div class="two-col-layout">
+      <div>
+        <h3 style="font-size:18px;margin-bottom:16px;">Step-by-Step Setup</h3>
+        <div class="step-box">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <h4>Generate Atlassian API Token</h4>
+            <p>Go to <code>id.atlassian.com/manage-profile/security/api-tokens</code><br>Click "Create API token" &rarr; copy it</p>
+          </div>
+        </div>
+        <div class="step-box">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <h4>Find Your Site Name</h4>
+            <p>From URL: <code>https://<strong>simpplr</strong>.atlassian.net</code><br>Site name = <code>simpplr</code></p>
+          </div>
+        </div>
+        <div class="step-box">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <h4>Add to mcp.json</h4>
+            <p>Set <code>ATLASSIAN_SITE_NAME</code>, <code>ATLASSIAN_USER_EMAIL</code>, and <code>ATLASSIAN_API_TOKEN</code></p>
+          </div>
+        </div>
+        <div class="step-box">
+          <div class="step-num">4</div>
+          <div class="step-content">
+            <h4>Verify Connection</h4>
+            <p>In Cursor chat, ask: <code>"Read Jira ticket PROJ-123"</code><br>If it returns details, setup is complete!</p>
+          </div>
+        </div>
+      </div>
+      <div>
+        <h3 style="font-size:18px;margin-bottom:16px;">Available Jira MCP Tools</h3>
+        <div class="card" style="margin-bottom:12px;border-left:3px solid var(--accent-orange);">
+          <h4>&#x1F4D6; jira_get</h4>
+          <p>Read any issue, search with JQL, fetch project metadata, list issue types, get linked issues</p>
+        </div>
+        <div class="card" style="margin-bottom:12px;border-left:3px solid var(--accent-green);">
+          <h4>&#x2795; jira_post</h4>
+          <p>Create new issues (bugs, test cases, stories), add comments, create issue links</p>
+        </div>
+        <div class="card" style="margin-bottom:12px;border-left:3px solid var(--accent-cyan);">
+          <h4>&#x270F;&#xFE0F; jira_put / jira_patch</h4>
+          <p>Update issue fields, change status, modify description, assign tickets</p>
+        </div>
+        <div class="card" style="border-left:3px solid var(--accent-pink);">
+          <h4>&#x1F5D1;&#xFE0F; jira_delete</h4>
+          <p>Delete issues, remove links, clean up test data</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 6: GitHub MCP Setup ==================== -->
+  <div class="slide" id="slide-6">
+    <div class="bg-glow cyan" style="bottom:-100px;left:-200px;"></div>
+    <span class="section-label purple">Section 1 &mdash; MCP Setup</span>
+    <h2>GitHub MCP &mdash; Setup &amp; Prerequisites</h2>
+    <div class="two-col-layout">
+      <div>
+        <h3 style="font-size:18px;margin-bottom:16px;">Step-by-Step Setup</h3>
+        <div class="step-box">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <h4>Generate GitHub PAT</h4>
+            <p>Go to <code>github.com/settings/tokens</code><br>Create token with <code>repo</code>, <code>read:org</code> scopes</p>
+          </div>
+        </div>
+        <div class="step-box">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <h4>Add to mcp.json</h4>
+            <p>Set <code>GITHUB_PERSONAL_ACCESS_TOKEN</code> in the github server env</p>
+          </div>
+        </div>
+        <div class="step-box">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <h4>Restart &amp; Verify</h4>
+            <p>Ask Cursor: <code>"List open PRs in my repo"</code><br>If it returns PR list, you're good!</p>
+          </div>
+        </div>
+      </div>
+      <div>
+        <h3 style="font-size:18px;margin-bottom:16px;">Available GitHub MCP Tools</h3>
+        <div class="cards-grid two-col" style="gap:10px;">
+          <div class="card" style="padding:16px;">
+            <h4 style="font-size:13px;">create_pull_request</h4>
+            <p style="font-size:11px;">Create PR with title, body, base/head branch</p>
+          </div>
+          <div class="card" style="padding:16px;">
+            <h4 style="font-size:13px;">get_pull_request</h4>
+            <p style="font-size:11px;">Read PR details, status, reviewers</p>
+          </div>
+          <div class="card" style="padding:16px;">
+            <h4 style="font-size:13px;">get_pull_request_comments</h4>
+            <p style="font-size:11px;">Read all review comments on a PR</p>
+          </div>
+          <div class="card" style="padding:16px;">
+            <h4 style="font-size:13px;">get_pull_request_reviews</h4>
+            <p style="font-size:11px;">Check approval status and reviews</p>
+          </div>
+          <div class="card" style="padding:16px;">
+            <h4 style="font-size:13px;">get_pull_request_files</h4>
+            <p style="font-size:11px;">List all changed files in a PR</p>
+          </div>
+          <div class="card" style="padding:16px;">
+            <h4 style="font-size:13px;">create_issue</h4>
+            <p style="font-size:11px;">Create GitHub issues with labels</p>
+          </div>
+          <div class="card" style="padding:16px;">
+            <h4 style="font-size:13px;">search_code</h4>
+            <p style="font-size:11px;">Search code across repositories</p>
+          </div>
+          <div class="card" style="padding:16px;">
+            <h4 style="font-size:13px;">merge_pull_request</h4>
+            <p style="font-size:11px;">Merge PR (squash/merge/rebase)</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 7: Playwright MCP Setup ==================== -->
+  <div class="slide" id="slide-7">
+    <div class="bg-glow green" style="top:-100px;right:-200px;"></div>
+    <span class="section-label green">Section 1 &mdash; MCP Setup</span>
+    <h2>Playwright MCP &mdash; Browser Automation from IDE</h2>
+    <div class="two-col-layout">
+      <div>
+        <h3 style="font-size:18px;margin-bottom:16px;">Setup (Simplest!)</h3>
+        <div class="code-block small">
+<span class="string">"playwright"</span>: {
+  <span class="property">"command"</span>: <span class="string">"npx"</span>,
+  <span class="property">"args"</span>: [
+    <span class="string">"@playwright/mcp@latest"</span>,
+    <span class="string">"--isolated"</span>
+  ]
+}</div>
+        <div class="highlight-box" style="margin-top:16px;">
+          <strong>No API token needed!</strong> Playwright MCP opens a real browser that Cursor AI can control directly. Use <code>--isolated</code> flag for a clean session each time.
+        </div>
+        <h3 style="font-size:18px;margin-top:24px;margin-bottom:12px;">Use Cases</h3>
+        <ul class="feature-list">
+          <li><span class="icon check">&#x2705;</span> Manual testing from IDE</li>
+          <li><span class="icon check">&#x2705;</span> Take screenshots for bug reports</li>
+          <li><span class="icon check">&#x2705;</span> Verify UI changes quickly</li>
+          <li><span class="icon check">&#x2705;</span> Fill forms, navigate pages</li>
+        </ul>
+      </div>
+      <div>
+        <h3 style="font-size:18px;margin-bottom:16px;">Available Browser Actions</h3>
+        <div class="cards-grid two-col" style="gap:10px;">
+          <div class="card" style="padding:16px;border-left:3px solid var(--accent-green);">
+            <h4 style="font-size:14px;">&#x1F310; Navigate</h4>
+            <p style="font-size:12px;"><code>goto</code>, <code>goBack</code>, <code>goForward</code>, <code>reload</code></p>
+          </div>
+          <div class="card" style="padding:16px;border-left:3px solid var(--accent-cyan);">
+            <h4 style="font-size:14px;">&#x1F5B1;&#xFE0F; Interact</h4>
+            <p style="font-size:12px;"><code>click</code>, <code>fill</code>, <code>select</code>, <code>hover</code>, <code>type</code></p>
+          </div>
+          <div class="card" style="padding:16px;border-left:3px solid var(--accent-blue);">
+            <h4 style="font-size:14px;">&#x1F4F7; Capture</h4>
+            <p style="font-size:12px;"><code>screenshot</code>, <code>getVisibleText</code>, <code>getVisibleHtml</code></p>
+          </div>
+          <div class="card" style="padding:16px;border-left:3px solid var(--accent-orange);">
+            <h4 style="font-size:14px;">&#x23F3; Wait</h4>
+            <p style="font-size:12px;"><code>waitForNavigation</code>, <code>waitForSelector</code>, <code>waitForTimeout</code></p>
+          </div>
+        </div>
+        <div class="highlight-box" style="margin-top:16px;">
+          <strong>Example Prompt:</strong> "Open QA env, login as App Manager, navigate to Events page, take a screenshot of the event creation form"
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 8: Rules Setup ==================== -->
+  <div class="slide" id="slide-8">
+    <div class="bg-glow blue" style="bottom:-200px;right:-100px;"></div>
+    <span class="section-label">Section 2 &mdash; Rules</span>
+    <h2><span class="gradient-text">Cursor Rules</span> &mdash; How to Set Up</h2>
+    <p class="subtitle-text">Rules are <code>.mdc</code> files in your project's <code>.cursor/rules/</code> folder. They tell AI how to write and review code.</p>
+    <div class="two-col-layout">
+      <div>
+        <h3 style="font-size:18px;margin-bottom:16px;">Setup Steps</h3>
+        <div class="step-box">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <h4>Create the Rules Folder</h4>
+            <p><code>mkdir -p .cursor/rules/</code> in your project root</p>
+          </div>
+        </div>
+        <div class="step-box">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <h4>Create a .mdc Rule File</h4>
+            <p>e.g. <code>.cursor/rules/pre-push-checklist.mdc</code></p>
+          </div>
+        </div>
+        <div class="step-box">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <h4>Add Frontmatter Header</h4>
+            <p>Set <code>description</code>, <code>globs</code> (file patterns), and <code>alwaysApply</code></p>
+          </div>
+        </div>
+        <div class="step-box">
+          <div class="step-num">4</div>
+          <div class="step-content">
+            <h4>Write Your Rules in Markdown</h4>
+            <p>Use headings, code examples, checklists &mdash; anything the AI should follow</p>
+          </div>
+        </div>
+        <div class="step-box">
+          <div class="step-num">5</div>
+          <div class="step-content">
+            <h4>Commit to Git</h4>
+            <p>Rules are shared with the team via version control</p>
+          </div>
+        </div>
+      </div>
+      <div>
+        <h3 style="font-size:18px;margin-bottom:16px;">Rule File Anatomy</h3>
+        <div class="code-block small">
+<span class="comment">---</span>
+<span class="property">description</span>: <span class="string">Pre-push checklist for tests</span>
+<span class="property">globs</span>: <span class="string">src/**/*.spec.ts, src/**/*.ts</span>
+<span class="property">alwaysApply</span>: <span class="keyword">false</span>
+<span class="comment">---</span>
+
+<span class="type"># Pre-Push Checklist</span>
+
+<span class="type">## 1. ESLint</span>
+Run `npx eslint --fix` on changed files
+
+<span class="type">## 2. Coding Guidelines</span>
+- Locators must be <span class="keyword">readonly</span> in constructor
+- <span class="function">expect()</span> only in <span class="function">verify*()</span> methods
+- Actions and assertions in separate methods
+
+<span class="type">## 3. Run Test</span>
+`npx playwright test --grep "ID" --headed`</div>
+        <div class="highlight-box" style="margin-top:12px;">
+          <strong>globs</strong> = which files trigger the rule<br>
+          <strong>alwaysApply: false</strong> = only activates when matching files are involved<br>
+          <strong>alwaysApply: true</strong> = applies to every prompt
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 9: Our Rules in Detail ==================== -->
+  <div class="slide" id="slide-9">
+    <div class="bg-glow cyan" style="top:-100px;left:-200px;"></div>
+    <span class="section-label">Section 2 &mdash; Rules</span>
+    <h2>Our Pre-Push Checklist &mdash; 6 Automated Checks</h2>
+    <div class="cards-grid" style="margin-top:20px;">
+      <div class="card" style="border-top:2px solid var(--accent-blue);">
+        <div class="card-icon blue">1</div>
+        <h4>ESLint</h4>
+        <p>Auto-fix imports, lint errors. Run <code>npx eslint --fix</code> before every push.</p>
+      </div>
+      <div class="card" style="border-top:2px solid var(--accent-cyan);">
+        <div class="card-icon cyan">2</div>
+        <h4>Prettier</h4>
+        <p>Consistent formatting. Run <code>npx prettier --write</code> on all changed files.</p>
+      </div>
+      <div class="card" style="border-top:2px solid var(--accent-green);">
+        <div class="card-icon green">3</div>
+        <h4>Coding Guidelines</h4>
+        <p>Locators as <code>readonly</code>, actions/assertions separated, API-based test data.</p>
+      </div>
+      <div class="card" style="border-top:2px solid var(--accent-orange);">
+        <div class="card-icon orange">4</div>
+        <h4>README Compliance</h4>
+        <p><code>expect()</code> in <code>verify*()</code> only. Concise <code>tagTest</code>. Page object methods.</p>
+      </div>
+      <div class="card" style="border-top:2px solid var(--accent-purple);">
+        <div class="card-icon purple">5</div>
+        <h4>Framework Patterns</h4>
+        <p><code>beforeEach</code>/<code>afterEach</code>, import order, <code>test.step()</code> wrapping, cleanup.</p>
+      </div>
+      <div class="card" style="border-top:2px solid var(--accent-pink);">
+        <div class="card-icon pink">6</div>
+        <h4>Run Test</h4>
+        <p>Execute on QA env in headed mode before pushing. Verify it passes.</p>
+      </div>
+    </div>
+    <div class="highlight-box" style="margin-top:16px;">
+      <strong>Result:</strong> AI automatically checks all 6 areas every time you ask it to push code. Violations are caught and fixed before they reach PR review.
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 10: Rules Before vs After ==================== -->
+  <div class="slide" id="slide-10">
+    <div class="bg-glow pink" style="bottom:-200px;right:-100px;"></div>
+    <span class="section-label">Section 2 &mdash; Rules</span>
+    <h2>Rules in Action: Before vs After</h2>
+    <p class="subtitle-text">AI detects violations and auto-fixes them based on your rules</p>
+    <div class="comparison">
+      <div class="bad">
+        <div class="label">&#x274C; Without Rules</div>
+        <div class="code-block small">
+<span class="comment">// spec file (BAD)</span>
+<span class="keyword">import</span> { <span class="function">expect</span> } <span class="keyword">from</span> <span class="string">'@playwright/test'</span>;
+
+<span class="keyword">const</span> org = <span class="property">page</span>.<span class="function">getByText</span>(<span class="string">'John'</span>);
+<span class="keyword">await</span> <span class="function">expect</span>(org).<span class="function">toBeVisible</span>();
+<span class="comment">// ^ expect directly in spec!</span>
+<span class="comment">// ^ raw locator in test body!</span></div>
+        <div class="code-block small">
+<span class="comment">// page object (BAD)</span>
+<span class="keyword">async</span> <span class="function">submitAndVerify</span>() {
+  <span class="keyword">await</span> <span class="keyword">this</span>.btn.<span class="function">click</span>();
+  <span class="keyword">await</span> <span class="function">expect</span>(<span class="keyword">this</span>.msg).<span class="function">toBeVisible</span>();
+  <span class="comment">// ^ action + assertion mixed!</span>
+}</div>
+      </div>
+      <div class="good">
+        <div class="label">&#x2705; With Rules Enforced</div>
+        <div class="code-block small">
+<span class="comment">// spec file (GOOD)</span>
+<span class="comment">// No expect import needed!</span>
+
+<span class="keyword">await</span> eventPage
+  .<span class="function">verifyOrganizerDisplayed</span>(<span class="string">'John'</span>);
+<span class="comment">// ^ clean, readable, no raw locators</span></div>
+        <div class="code-block small">
+<span class="comment">// page object (GOOD)</span>
+<span class="keyword">async</span> <span class="function">submit</span>() {
+  <span class="keyword">await</span> <span class="keyword">this</span>.btn.<span class="function">click</span>();
+}
+<span class="keyword">async</span> <span class="function">verifySubmitSuccess</span>() {
+  <span class="keyword">await</span> <span class="function">expect</span>(<span class="keyword">this</span>.msg).<span class="function">toBeVisible</span>();
+  <span class="comment">// ^ separated!</span>
+}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 11: Jira MCP Usage ==================== -->
+  <div class="slide" id="slide-11">
+    <div class="bg-glow orange" style="top:-100px;left:-100px;"></div>
+    <span class="section-label orange">Section 3 &mdash; Jira MCP Usage</span>
+    <h2>Jira MCP &mdash; Real Usage Examples</h2>
+    <div class="cards-grid two-col" style="margin-top:20px;">
+      <div class="card" style="border-left:3px solid var(--accent-orange);">
+        <h4>&#x1F4D6; Read a Jira Ticket</h4>
+        <div class="code-block small" style="margin-top:10px;">
+<span class="string">"Read this Jira ticket and explain</span>
+<span class="string"> what the bug is about:</span>
+<span class="string"> https://simpplr.atlassian.net/</span>
+<span class="string"> browse/CONT-50168"</span></div>
+        <p style="margin-top:10px;">AI fetches summary, description, status, priority, assignee, linked issues &mdash; everything.</p>
+      </div>
+      <div class="card" style="border-left:3px solid var(--accent-green);">
+        <h4>&#x2795; Create Test Cases</h4>
+        <div class="code-block small" style="margin-top:10px;">
+<span class="string">"Create 2 manual test cases for</span>
+<span class="string"> this bug and link them:</span>
+<span class="string"> CONT-50168"</span></div>
+        <p style="margin-top:10px;">AI creates Test Case issues with proper fields (Agile Team, Priority, Automatable) and links them to the bug.</p>
+      </div>
+      <div class="card" style="border-left:3px solid var(--accent-cyan);">
+        <h4>&#x1F517; Link Issues Together</h4>
+        <div class="code-block small" style="margin-top:10px;">
+<span class="string">"Link test case CONT-55001</span>
+<span class="string"> to story CONT-38487"</span></div>
+        <p style="margin-top:10px;">AI creates issue links (tests, is tested by, relates to, blocks, etc.) between any two tickets.</p>
+      </div>
+      <div class="card" style="border-left:3px solid var(--accent-purple);">
+        <h4>&#x1F50D; Search with JQL</h4>
+        <div class="code-block small" style="margin-top:10px;">
+<span class="string">"Find all open bugs in CONT</span>
+<span class="string"> project assigned to me"</span></div>
+        <p style="margin-top:10px;">AI constructs JQL query and returns matching issues with key details.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 12: Jira MCP Flow ==================== -->
+  <div class="slide" id="slide-12">
+    <div class="bg-glow orange" style="bottom:-100px;right:-150px;"></div>
+    <span class="section-label orange">Section 3 &mdash; Jira MCP Usage</span>
+    <h2>Creating Test Cases &mdash; Step-by-Step Flow</h2>
+    <div class="flow-steps">
+      <div class="flow-step" style="border-top:2px solid var(--accent-orange);">
+        <div class="step-icon">&#x1F4AC;</div>
+        Give Cursor the<br>Jira ticket URL
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-step" style="border-top:2px solid var(--accent-blue);">
+        <div class="step-icon">&#x1F4D6;</div>
+        AI calls <code>jira_get</code><br>reads ticket details
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-step" style="border-top:2px solid var(--accent-cyan);">
+        <div class="step-icon">&#x1F9E0;</div>
+        AI analyzes bug<br>and writes test steps
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-step" style="border-top:2px solid var(--accent-green);">
+        <div class="step-icon">&#x2795;</div>
+        AI calls <code>jira_post</code><br>creates test cases
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-step" style="border-top:2px solid var(--accent-purple);">
+        <div class="step-icon">&#x1F517;</div>
+        AI creates links<br>to original ticket
+      </div>
+    </div>
+    <div class="highlight-box">
+      <strong>Auto-filled Fields:</strong> Project, Issue Type (Test Case), Summary, Description (test steps), Priority, Agile Team, Automatable, and Issue Link &mdash; all handled by AI based on the source ticket.
+    </div>
+    <div class="highlight-box warn" style="margin-top:8px;">
+      <strong>Pro Tip:</strong> If Jira requires custom fields (like "Agile Team" or "Automatable"), AI learns from existing issues using <code>jira_get</code> to discover the correct field IDs and values.
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 13: GitHub MCP Usage ==================== -->
+  <div class="slide" id="slide-13">
+    <div class="bg-glow cyan" style="top:-150px;right:-100px;"></div>
+    <span class="section-label purple">Section 4 &mdash; GitHub MCP Usage</span>
+    <h2>GitHub MCP &mdash; Real Usage Examples</h2>
+    <div class="cards-grid two-col" style="margin-top:20px;">
+      <div class="card" style="border-left:3px solid var(--accent-cyan);">
+        <h4>&#x1F680; Create a Pull Request</h4>
+        <div class="code-block small" style="margin-top:10px;">
+<span class="string">"Push this branch and create a PR</span>
+<span class="string"> to develop with a proper summary"</span></div>
+        <p style="margin-top:10px;">AI pushes the branch, creates PR with title, description, test plan, file changes table &mdash; all auto-generated.</p>
+      </div>
+      <div class="card" style="border-left:3px solid var(--accent-orange);">
+        <h4>&#x1F4AC; Read PR Review Comments</h4>
+        <div class="code-block small" style="margin-top:10px;">
+<span class="string">"Read comments on PR #1461 and</span>
+<span class="string"> fix all review feedback"</span></div>
+        <p style="margin-top:10px;">AI fetches all review comments, understands the feedback, and applies fixes across multiple files.</p>
+      </div>
+      <div class="card" style="border-left:3px solid var(--accent-green);">
+        <h4>&#x2705; Check PR Status</h4>
+        <div class="code-block small" style="margin-top:10px;">
+<span class="string">"What's the status of PR #1479?</span>
+<span class="string"> Any pending reviews?"</span></div>
+        <p style="margin-top:10px;">AI checks approval status, CI checks, merge conflicts, and pending reviewers.</p>
+      </div>
+      <div class="card" style="border-left:3px solid var(--accent-blue);">
+        <h4>&#x1F4C1; List Changed Files</h4>
+        <div class="code-block small" style="margin-top:10px;">
+<span class="string">"Show me what files changed in</span>
+<span class="string"> PR #1461"</span></div>
+        <p style="margin-top:10px;">AI lists all added, modified, and deleted files with diff stats.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 14: Bulk Editing ==================== -->
+  <div class="slide" id="slide-14">
+    <div class="bg-glow green" style="top:-150px;right:-150px;"></div>
+    <span class="section-label green">Section 5 &mdash; Bulk Editing</span>
+    <h2><span class="gradient-text">Bulk Editing</span> &mdash; Multi-File Changes in One Prompt</h2>
+    <div class="two-col-layout">
+      <div>
+        <h3 style="font-size:18px;margin-bottom:16px;">Real Example: PR Review Fix</h3>
+        <div class="highlight-box">
+          <strong>PR #1461 review comments:</strong><br>
+          1. "tagTest description should be short"<br>
+          2. "expect() should be in page object"
+        </div>
+        <h3 style="font-size:16px;margin-top:20px;margin-bottom:10px;">One Prompt &rarr; Two Files Fixed</h3>
+        <div class="code-block small">
+<span class="string">"Read PR #1461 comments and</span>
+<span class="string"> resolve all review feedback"</span></div>
+        <div class="timeline" style="margin-top:16px;">
+          <div class="timeline-item">
+            <div class="time">spec.ts</div>
+            <div class="desc">Shortened description, removed inline expect(), cleaned import</div>
+          </div>
+          <div class="timeline-item">
+            <div class="time">page.ts</div>
+            <div class="desc">Created <code>verifyOrganizerDisplayed()</code> method</div>
+          </div>
+          <div class="timeline-item">
+            <div class="time">Auto</div>
+            <div class="desc">ESLint + Prettier + test run + push &mdash; all in one flow</div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <h3 style="font-size:18px;margin-bottom:16px;">More Bulk Edit Use Cases</h3>
+        <div class="card" style="margin-bottom:10px;border-left:3px solid var(--accent-green);">
+          <h4>&#x1F504; Rename Method Everywhere</h4>
+          <p>"Rename <code>getSiteByType()</code> to <code>getSiteByAccessType()</code> across all content specs"</p>
+        </div>
+        <div class="card" style="margin-bottom:10px;border-left:3px solid var(--accent-cyan);">
+          <h4>&#x1F4CB; Add Missing Cleanup</h4>
+          <p>"Check all event specs &mdash; add <code>afterEach</code> cleanup if missing"</p>
+        </div>
+        <div class="card" style="margin-bottom:10px;border-left:3px solid var(--accent-blue);">
+          <h4>&#x1F50D; Audit Compliance</h4>
+          <p>"Scan all specs for direct <code>expect()</code> &mdash; move to page objects"</p>
+        </div>
+        <div class="card" style="border-left:3px solid var(--accent-orange);">
+          <h4>&#x1F3F7;&#xFE0F; Update Tags</h4>
+          <p>"Add <code>@regression</code> tag to all feed test specs that are missing it"</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 15: Full Workflow ==================== -->
+  <div class="slide" id="slide-15">
+    <div class="bg-glow blue" style="top:-100px;right:-100px;"></div>
+    <div class="bg-glow pink" style="bottom:-200px;left:-200px;"></div>
+    <span class="section-label pink">Complete Workflow</span>
+    <h2>End-to-End: From Jira Ticket to Merged PR</h2>
+    <p class="subtitle-text">Everything happens inside Cursor IDE &mdash; zero context switching</p>
+    <div class="flow-steps">
+      <div class="flow-step" style="border-top:2px solid var(--accent-orange);">
+        <div class="step-icon">&#x1F4CB;</div>
+        Read Jira<br>Ticket
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-step" style="border-top:2px solid var(--accent-blue);">
+        <div class="step-icon">&#x1F4DD;</div>
+        Write Test<br>Case
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-step" style="border-top:2px solid var(--accent-cyan);">
+        <div class="step-icon">&#x2705;</div>
+        Rule Check<br>+ Auto-Fix
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-step" style="border-top:2px solid var(--accent-green);">
+        <div class="step-icon">&#x25B6;&#xFE0F;</div>
+        Run Test<br>on QA
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-step" style="border-top:2px solid var(--accent-purple);">
+        <div class="step-icon">&#x1F680;</div>
+        Push + Create<br>PR via MCP
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-step" style="border-top:2px solid var(--accent-pink);">
+        <div class="step-icon">&#x1F4AC;</div>
+        Fix PR Review<br>Comments
+      </div>
+    </div>
+    <div class="stats-row" style="margin-top:24px;">
+      <div class="stat-card">
+        <div class="number">2</div>
+        <div class="label">Files Changed</div>
+      </div>
+      <div class="stat-card">
+        <div class="number">46s</div>
+        <div class="label">Test Runtime</div>
+      </div>
+      <div class="stat-card">
+        <div class="number">0</div>
+        <div class="label">Rule Violations</div>
+      </div>
+      <div class="stat-card">
+        <div class="number">3-4x</div>
+        <div class="label">Faster Delivery</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 16: Real PRs ==================== -->
+  <div class="slide" id="slide-16">
+    <div class="bg-glow green" style="top:-200px;left:-200px;"></div>
+    <span class="section-label green">Results</span>
+    <h2>Real Pull Requests Created with Cursor AI</h2>
+    <div class="cards-grid two-col" style="margin-top:24px;">
+      <div class="card" style="border-top:3px solid var(--accent-green);">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h4>PR #1461</h4>
+          <span class="tag green">MERGED</span>
+        </div>
+        <p style="margin-top:10px;font-size:14px;color:var(--text-primary);">CONT-39579 &mdash; Multiple Audiences Selection During Event Creation</p>
+        <p style="margin-top:6px;">New spec + page object methods for audience picker multi-select. PR comments resolved via bulk edit.</p>
+        <div style="margin-top:10px;">
+          <span class="tag blue">@P0</span> <span class="tag cyan">@smoke</span> <span class="tag orange">@CONT-39579</span>
+        </div>
+      </div>
+      <div class="card" style="border-top:3px solid var(--accent-cyan);">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h4>PR #1479</h4>
+          <span class="tag cyan">OPEN</span>
+        </div>
+        <p style="margin-top:10px;font-size:14px;color:var(--text-primary);">CONT-43841 &mdash; Allow Organizer in Restricted Audience</p>
+        <p style="margin-top:6px;">Event organizer + All Organization restriction + preview verification. Zero conflicts after develop merge.</p>
+        <div style="margin-top:10px;">
+          <span class="tag blue">@P0</span> <span class="tag cyan">@smoke</span> <span class="tag orange">@CONT-43841</span>
+        </div>
+      </div>
+    </div>
+    <div class="highlight-box" style="margin-top:20px;">
+      <strong>Both PRs:</strong> Written, tested, rule-checked, pushed, and PR created &mdash; entirely through Cursor AI conversations. Manual effort limited to providing requirements and reviewing output.
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 17: Section Divider - Beyond Basics ==================== -->
+  <div class="slide title-slide" id="slide-17">
+    <div class="bg-glow blue" style="top:-100px;left:-100px;"></div>
+    <div class="bg-glow orange" style="bottom:-100px;right:-100px;"></div>
+    <div class="logo-icon">&#x1F4A1;</div>
+    <h1>Beyond the Basics</h1>
+    <p class="subtitle">10 More Ways Cursor AI Supercharges Automation Testers</p>
+    <p class="author">Debugging &bull; Code Generation &bull; Reviews &bull; Skills &bull; Browser Testing</p>
+  </div>
+
+  <!-- ==================== SLIDE 18: Debugging & Flaky Tests ==================== -->
+  <div class="slide" id="slide-18">
+    <div class="bg-glow pink" style="top:-100px;right:-150px;"></div>
+    <span class="section-label pink">Bonus 1 &amp; 2</span>
+    <h2><span class="gradient-text">Debugging Failing Tests</span> &amp; Flaky Test Analysis</h2>
+    <p class="subtitle-text">Paste your error log or flaky test output — AI diagnoses the root cause and suggests a fix in seconds.</p>
+    <div class="two-col-layout">
+      <div>
+        <h3 style="font-size:18px;margin-bottom:14px;">&#x1F41E; Debugging Failing Tests</h3>
+        <div class="code-block small">
+<span class="string">"This test is failing with this error,</span>
+<span class="string"> can you find the root cause and fix it?</span>
+
+<span class="comment">Error: locator.click: Timeout 30000ms</span>
+<span class="comment">  waiting for locator('.submit-btn')</span>
+<span class="comment">  at EventCreationPage.publishEvent</span>
+<span class="comment">  at event-creation.spec.ts:87:5"</span></div>
+        <div class="highlight-box" style="margin-top:12px;">
+          <strong>AI Response:</strong> Analyzes the error, reads the page object, identifies the locator is wrong/stale, suggests the correct selector, and applies the fix — all in one step.
+        </div>
+      </div>
+      <div>
+        <h3 style="font-size:18px;margin-bottom:14px;">&#x1F504; Flaky Test Analysis</h3>
+        <div class="code-block small">
+<span class="string">"This test passes 7/10 times but fails</span>
+<span class="string"> randomly. Here are 3 failure logs.</span>
+<span class="string"> Find the pattern and fix it."</span></div>
+        <div class="card" style="margin-top:12px;border-left:3px solid var(--accent-pink);">
+          <h4>Common Flaky Patterns AI Detects</h4>
+          <p style="margin-top:6px;">
+            &#x2022; Race conditions (missing <code>waitFor</code>)<br>
+            &#x2022; Network timing issues (<code>networkidle</code> vs <code>domcontentloaded</code>)<br>
+            &#x2022; Element not attached to DOM (stale locator)<br>
+            &#x2022; Shared test data conflicts between parallel runs<br>
+            &#x2022; Hardcoded timeouts instead of proper waits
+          </p>
+        </div>
+        <div class="highlight-box" style="margin-top:10px;">
+          <strong>Time Saved:</strong> Flaky test debugging that takes hours of log analysis → AI does it in 1 minute.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 19: Code Generation ==================== -->
+  <div class="slide" id="slide-19">
+    <div class="bg-glow green" style="bottom:-150px;left:-150px;"></div>
+    <span class="section-label green">Bonus 3, 4 &amp; 5</span>
+    <h2><span class="gradient-text">Code Generation</span> &mdash; Page Objects, API Tests, Test Data</h2>
+    <div class="cards-grid" style="margin-top:20px;">
+      <div class="card" style="border-top:3px solid var(--accent-green);">
+        <div class="card-icon green">&#x1F3D7;&#xFE0F;</div>
+        <h4>Auto-Generate Page Objects</h4>
+        <div class="code-block small" style="margin-top:10px;">
+<span class="string">"Create a page object for the</span>
+<span class="string"> User Profile page with edit form,</span>
+<span class="string"> avatar upload, and save button"</span></div>
+        <p style="margin-top:8px;">AI creates full Page Object with <code>readonly</code> locators in constructor, action methods, <code>verify*()</code> methods, and <code>test.step()</code> wrapping — following your rules automatically.</p>
+      </div>
+      <div class="card" style="border-top:3px solid var(--accent-cyan);">
+        <div class="card-icon cyan">&#x1F310;</div>
+        <h4>API Test Generation</h4>
+        <div class="code-block small" style="margin-top:10px;">
+<span class="string">"Write API tests for the</span>
+<span class="string"> ContentManagement createEvent</span>
+<span class="string"> endpoint — happy path + errors"</span></div>
+        <p style="margin-top:8px;">AI reads the service file, understands the API contract, generates tests with proper assertions for status codes, response body, error scenarios.</p>
+      </div>
+      <div class="card" style="border-top:3px solid var(--accent-orange);">
+        <div class="card-icon orange">&#x1F4CA;</div>
+        <h4>Test Data Generation</h4>
+        <div class="code-block small" style="margin-top:10px;">
+<span class="string">"Create a test data factory for</span>
+<span class="string"> events with random titles, dates,</span>
+<span class="string"> locations, and organizers"</span></div>
+        <p style="margin-top:8px;">AI creates typed test data generators with faker-like random data, covering edge cases (past dates, special characters, max-length strings).</p>
+      </div>
+    </div>
+    <div class="highlight-box" style="margin-top:16px;">
+      <strong>Key Point:</strong> AI generates code that already follows your rules — <code>readonly</code> locators, separated actions/assertions, <code>test.step()</code> wrapping. No manual cleanup needed.
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 20: Code Review & Learning ==================== -->
+  <div class="slide" id="slide-20">
+    <div class="bg-glow blue" style="top:-100px;right:-100px;"></div>
+    <span class="section-label">Bonus 6, 7 &amp; 8</span>
+    <h2><span class="gradient-text">Code Review</span>, CI/CD Help &amp; Learning New Patterns</h2>
+    <div class="cards-grid" style="margin-top:20px;">
+      <div class="card" style="border-top:3px solid var(--accent-blue);">
+        <div class="card-icon blue">&#x1F50D;</div>
+        <h4>Code Review Assistant</h4>
+        <div class="code-block small" style="margin-top:10px;">
+<span class="string">"Review this spec file for</span>
+<span class="string"> best practices, potential bugs,</span>
+<span class="string"> and rule compliance"</span></div>
+        <p style="margin-top:8px;">AI reviews code like a senior engineer — checks patterns, suggests improvements, catches bugs, verifies rule compliance. Great for self-review before PR.</p>
+      </div>
+      <div class="card" style="border-top:3px solid var(--accent-purple);">
+        <div class="card-icon purple">&#x1F6E0;&#xFE0F;</div>
+        <h4>CI/CD Pipeline Configuration</h4>
+        <div class="code-block small" style="margin-top:10px;">
+<span class="string">"Create a GitHub Action that runs</span>
+<span class="string"> content-abac tests on PR merge</span>
+<span class="string"> to develop branch"</span></div>
+        <p style="margin-top:8px;">AI generates proper YAML with matrix strategy, environment variables, Playwright setup, artifact upload for reports, and Slack notifications.</p>
+      </div>
+      <div class="card" style="border-top:3px solid var(--accent-green);">
+        <div class="card-icon green">&#x1F4DA;</div>
+        <h4>Learn Framework Patterns</h4>
+        <div class="code-block small" style="margin-top:10px;">
+<span class="string">"How do fixtures work in our</span>
+<span class="string"> project? Show me an example"</span></div>
+        <p style="margin-top:8px;">AI searches your codebase, finds real examples of fixtures, helpers, page objects — explains the pattern with actual code from your project, not generic docs.</p>
+      </div>
+    </div>
+    <div class="highlight-box" style="margin-top:16px;">
+      <strong>For New Team Members:</strong> Instead of reading docs for days, just ask Cursor: "How does our test framework work?" — AI explains with examples from your actual codebase.
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 21: Cursor Skills ==================== -->
+  <div class="slide" id="slide-21">
+    <div class="bg-glow purple" style="top:-150px;left:-150px;"></div>
+    <span class="section-label purple">Bonus 9</span>
+    <h2><span class="gradient-text">Cursor Skills</span> &mdash; Custom AI Agents for Your Team</h2>
+    <p class="subtitle-text">Skills are reusable AI instructions stored in <code>.cursor/skills/</code> — like specialized AI team members.</p>
+    <div class="two-col-layout">
+      <div>
+        <h3 style="font-size:18px;margin-bottom:14px;">Our Custom Skills</h3>
+        <div class="card" style="margin-bottom:10px;border-left:3px solid var(--accent-purple);">
+          <h4>&#x1F3AD; Playwright CLI</h4>
+          <p>AI agent that controls a real browser — navigate, click, fill forms, take screenshots. Used for manual testing from IDE.</p>
+        </div>
+        <div class="card" style="margin-bottom:10px;border-left:3px solid var(--accent-green);">
+          <h4>&#x270F;&#xFE0F; Test Case Writer</h4>
+          <p>Reads Jira tickets, generates proper test cases following our patterns, writes them to Jira with correct fields and links.</p>
+        </div>
+        <div class="card" style="margin-bottom:10px;border-left:3px solid var(--accent-cyan);">
+          <h4>&#x1F50E; Suite Design Review</h4>
+          <p>Reviews entire test suites for coverage gaps, duplicate tests, missing edge cases, and pattern violations.</p>
+        </div>
+        <div class="card" style="border-left:3px solid var(--accent-orange);">
+          <h4>&#x1F4CB; Test Design Review</h4>
+          <p>Analyzes individual test files for design quality — proper setup/teardown, data isolation, assertion quality.</p>
+        </div>
+      </div>
+      <div>
+        <h3 style="font-size:18px;margin-bottom:14px;">Skill File Structure</h3>
+        <div class="code-block small">
+<span class="file-path">.cursor/skills/</span>
+<span class="file-path">├── playwright-cli/</span>
+<span class="file-path">│   ├── SKILL.md</span>
+<span class="file-path">│   └── references/</span>
+<span class="file-path">│       ├── running-code.md</span>
+<span class="file-path">│       ├── session-management.md</span>
+<span class="file-path">│       ├── tracing.md</span>
+<span class="file-path">│       └── video-recording.md</span>
+<span class="file-path">├── test-case-writer/</span>
+<span class="file-path">│   ├── SKILL.md</span>
+<span class="file-path">│   └── references/</span>
+<span class="file-path">│       ├── tc-generate.md</span>
+<span class="file-path">│       ├── tc-review.md</span>
+<span class="file-path">│       └── tc-writeback.md</span>
+<span class="file-path">├── suite-design-review/</span>
+<span class="file-path">│   └── SKILL.md</span>
+<span class="file-path">└── test-design-review/</span>
+<span class="file-path">    └── SKILL.md</span></div>
+        <div class="highlight-box" style="margin-top:12px;">
+          <strong>How to Use:</strong> Just reference the skill in your prompt — <code>"Use the test-case-writer skill to create tests for CONT-50168"</code> — AI loads the skill and follows its specialized instructions.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 22: Browser Testing via MCP ==================== -->
+  <div class="slide" id="slide-22">
+    <div class="bg-glow green" style="bottom:-100px;right:-200px;"></div>
+    <span class="section-label green">Bonus 10</span>
+    <h2><span class="gradient-text">Browser Testing</span> via Playwright MCP</h2>
+    <p class="subtitle-text">Do manual QA testing directly from your IDE — AI controls a real browser, navigates pages, fills forms, and takes screenshots.</p>
+    <div class="two-col-layout">
+      <div>
+        <h3 style="font-size:18px;margin-bottom:14px;">Example: Manual Test from IDE</h3>
+        <div class="code-block small">
+<span class="string">"Open QA environment, login as App Manager,</span>
+<span class="string"> go to Events page, create a new event,</span>
+<span class="string"> fill all fields, and take a screenshot</span>
+<span class="string"> of the creation form"</span></div>
+        <div class="flow-steps" style="margin-top:16px;">
+          <div class="flow-step" style="border-top:2px solid var(--accent-green);min-width:100px;">
+            <div class="step-icon">&#x1F310;</div>
+            Open<br>Browser
+          </div>
+          <div class="flow-arrow">&rarr;</div>
+          <div class="flow-step" style="border-top:2px solid var(--accent-blue);min-width:100px;">
+            <div class="step-icon">&#x1F511;</div>
+            Login
+          </div>
+          <div class="flow-arrow">&rarr;</div>
+          <div class="flow-step" style="border-top:2px solid var(--accent-cyan);min-width:100px;">
+            <div class="step-icon">&#x1F5B1;&#xFE0F;</div>
+            Navigate<br>&amp; Interact
+          </div>
+          <div class="flow-arrow">&rarr;</div>
+          <div class="flow-step" style="border-top:2px solid var(--accent-orange);min-width:100px;">
+            <div class="step-icon">&#x1F4F7;</div>
+            Screenshot<br>&amp; Verify
+          </div>
+        </div>
+      </div>
+      <div>
+        <h3 style="font-size:18px;margin-bottom:14px;">Use Cases for QA</h3>
+        <div class="card" style="margin-bottom:10px;border-left:3px solid var(--accent-green);">
+          <h4>&#x2705; Verify Bug Fix</h4>
+          <p>"Open CONT-51317 on QA, check if Editor v2 loads without errors, take screenshots"</p>
+        </div>
+        <div class="card" style="margin-bottom:10px;border-left:3px solid var(--accent-cyan);">
+          <h4>&#x1F4F7; Screenshot for Bug Report</h4>
+          <p>"Navigate to the broken page and capture the error state for Jira attachment"</p>
+        </div>
+        <div class="card" style="margin-bottom:10px;border-left:3px solid var(--accent-orange);">
+          <h4>&#x1F50D; Exploratory Testing</h4>
+          <p>"Go through the event creation flow and check if all form validations work"</p>
+        </div>
+        <div class="card" style="border-left:3px solid var(--accent-purple);">
+          <h4>&#x1F4CA; Data Verification</h4>
+          <p>"Login as end user, check if the published event shows correct organizer and audience"</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 23: Key Takeaways (Updated) ==================== -->
+  <div class="slide" id="slide-23">
+    <div class="bg-glow blue" style="bottom:-100px;right:-200px;"></div>
+    <span class="section-label">Key Takeaways</span>
+    <h2>Why Cursor AI for Automation Testers?</h2>
+    <div class="cards-grid four-col" style="margin-top:20px;">
+      <div class="card" style="border-top:3px solid var(--accent-blue);padding:20px;">
+        <div class="card-icon blue" style="width:36px;height:36px;font-size:16px;">&#x1F4D0;</div>
+        <h4>Consistency</h4>
+        <p>Rules ensure every test follows same patterns. New members productive instantly.</p>
+      </div>
+      <div class="card" style="border-top:3px solid var(--accent-green);padding:20px;">
+        <div class="card-icon green" style="width:36px;height:36px;font-size:16px;">&#x26A1;</div>
+        <h4>Speed</h4>
+        <p>3&ndash;4x faster delivery. Page objects, API tests, test data — generated in seconds.</p>
+      </div>
+      <div class="card" style="border-top:3px solid var(--accent-orange);padding:20px;">
+        <div class="card-icon orange" style="width:36px;height:36px;font-size:16px;">&#x1F310;</div>
+        <h4>Zero Context Switch</h4>
+        <p>Jira, GitHub, Browser, Terminal — all from one IDE via MCP integrations.</p>
+      </div>
+      <div class="card" style="border-top:3px solid var(--accent-purple);padding:20px;">
+        <div class="card-icon purple" style="width:36px;height:36px;font-size:16px;">&#x1F9E0;</div>
+        <h4>AI Expertise</h4>
+        <p>Debug flaky tests, review code, learn patterns, generate configs — like a senior engineer on demand.</p>
+      </div>
+    </div>
+    <div style="margin-top:20px;">
+      <h3 style="font-size:18px;margin-bottom:14px;">Complete Cursor AI Toolkit for Automation</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <span class="tag blue" style="font-size:13px;padding:6px 14px;">&#x1F4D0; Rules</span>
+        <span class="tag green" style="font-size:13px;padding:6px 14px;">&#x270F;&#xFE0F; Bulk Edit</span>
+        <span class="tag orange" style="font-size:13px;padding:6px 14px;">&#x1F4CB; Jira MCP</span>
+        <span class="tag cyan" style="font-size:13px;padding:6px 14px;">&#x1F4E6; GitHub MCP</span>
+        <span class="tag blue" style="font-size:13px;padding:6px 14px;">&#x1F3AD; Playwright MCP</span>
+        <span class="tag green" style="font-size:13px;padding:6px 14px;">&#x1F41E; Debug Tests</span>
+        <span class="tag orange" style="font-size:13px;padding:6px 14px;">&#x1F504; Fix Flaky</span>
+        <span class="tag cyan" style="font-size:13px;padding:6px 14px;">&#x1F3D7;&#xFE0F; Gen Page Objects</span>
+        <span class="tag blue" style="font-size:13px;padding:6px 14px;">&#x1F310; API Tests</span>
+        <span class="tag green" style="font-size:13px;padding:6px 14px;">&#x1F4CA; Test Data</span>
+        <span class="tag orange" style="font-size:13px;padding:6px 14px;">&#x1F50D; Code Review</span>
+        <span class="tag cyan" style="font-size:13px;padding:6px 14px;">&#x1F6E0;&#xFE0F; CI/CD</span>
+        <span class="tag blue" style="font-size:13px;padding:6px 14px;">&#x1F4DA; Learn Patterns</span>
+        <span class="tag green" style="font-size:13px;padding:6px 14px;">&#x1F916; Custom Skills</span>
+        <span class="tag orange" style="font-size:13px;padding:6px 14px;">&#x1F4F7; Manual QA</span>
+      </div>
+    </div>
+    <div class="highlight-box" style="margin-top:16px;text-align:center;font-size:17px;">
+      <strong>"Write tests faster. Debug smarter. Review less. Ship with confidence."</strong>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 24: Thank You ==================== -->
+  <div class="slide title-slide" id="slide-24">
+    <div class="bg-glow blue" style="top:-100px;left:-100px;"></div>
+    <div class="bg-glow cyan" style="bottom:-100px;right:-100px;"></div>
+    <div class="logo-icon">&#x1F64F;</div>
+    <h1>Thank You!</h1>
+    <p class="subtitle">Questions? Let's discuss!</p>
+    <p class="author" style="margin-top:30px;">
+      <span>Neha Khan</span> &bull; QA Automation &bull; Simpplr<br>
+      <span style="color:var(--text-muted);font-size:14px;margin-top:8px;display:block;">
+        Tools: Cursor AI &bull; Playwright &bull; Jira MCP &bull; GitHub MCP
+      </span>
+    </p>
+  </div>
+
+</div>
+
+<script>
+  let currentSlide = 1;
+  const totalSlides = document.querySelectorAll('.slide').length;
+
+  const slideTitles = [
+    'Supercharging Test Automation with Cursor AI',
+    'What We\'ll Cover Today',
+    'What is MCP? (Model Context Protocol)',
+    'How to Configure MCP in Cursor',
+    'Jira MCP — Setup & Prerequisites',
+    'GitHub MCP — Setup & Prerequisites',
+    'Playwright MCP — Browser Automation',
+    'Cursor Rules — How to Set Up',
+    'Pre-Push Checklist — 6 Automated Checks',
+    'Rules in Action: Before vs After',
+    'Jira MCP — Real Usage Examples',
+    'Creating Test Cases — Step-by-Step',
+    'GitHub MCP — Real Usage Examples',
+    'Bulk Editing — Multi-File Changes',
+    'End-to-End Workflow',
+    'Real Pull Requests Created',
+    'Beyond the Basics',
+    'Debugging & Flaky Test Analysis',
+    'Code Generation — Page Objects, API, Data',
+    'Code Review, CI/CD & Learning Patterns',
+    'Cursor Skills — Custom AI Agents',
+    'Browser Testing via Playwright MCP',
+    'Key Takeaways',
+    'Thank You!'
+  ];
+
+  function buildMenu() {
+    const container = document.getElementById('menuItems');
+    container.innerHTML = '';
+    slideTitles.forEach((title, i) => {
+      const item = document.createElement('div');
+      item.className = 'menu-item' + (i + 1 === currentSlide ? ' active' : '');
+      item.innerHTML = '<div class="num">' + (i + 1) + '</div><div class="title">' + title + '</div>';
+      item.onclick = (e) => { e.stopPropagation(); goSlide(i + 1); toggleMenu(); };
+      container.appendChild(item);
+    });
+  }
+
+  function goSlide(n) {
+    if (n < 1 || n > totalSlides) return;
+    document.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
+    document.getElementById('slide-' + n).classList.add('active');
+    currentSlide = n;
+    document.getElementById('slideCounter').textContent = n + ' / ' + totalSlides;
+    document.getElementById('progressBar').style.width = ((n / totalSlides) * 100) + '%';
+    document.getElementById('btnPrev').disabled = n === 1;
+    document.getElementById('btnFirst').disabled = n === 1;
+    document.getElementById('btnNext').disabled = n === totalSlides;
+    document.getElementById('btnLast').disabled = n === totalSlides;
+    buildMenu();
+  }
+
+  function toggleMenu() {
+    const menu = document.getElementById('slideMenu');
+    const overlay = document.getElementById('menuOverlay');
+    menu.classList.toggle('open');
+    overlay.classList.toggle('open');
+    if (menu.classList.contains('open')) {
+      buildMenu();
+      const activeItem = menu.querySelector('.menu-item.active');
+      if (activeItem) activeItem.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  }
+
+  function toggleHelp() {
+    document.getElementById('helpPanel').classList.toggle('open');
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      document.getElementById('slideMenu').classList.remove('open');
+      document.getElementById('menuOverlay').classList.remove('open');
+      document.getElementById('helpPanel').classList.remove('open');
+      return;
+    }
+    if (e.key === 'm' || e.key === 'M') { toggleMenu(); return; }
+    if (document.getElementById('slideMenu').classList.contains('open')) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
+      e.preventDefault(); goSlide(currentSlide + 1);
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault(); goSlide(currentSlide - 1);
+    }
+    if (e.key === 'Home') goSlide(1);
+    if (e.key === 'End') goSlide(totalSlides);
+  });
+
+  // Touch/swipe support
+  let touchStartX = 0, touchStartY = 0;
+  document.addEventListener('touchstart', (e) => {
+    touchStartX = e.changedTouches[0].screenX;
+    touchStartY = e.changedTouches[0].screenY;
+  }, { passive: true });
+
+  document.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].screenX - touchStartX;
+    const dy = e.changedTouches[0].screenY - touchStartY;
+    if (Math.abs(dx) < 50 || Math.abs(dy) > Math.abs(dx)) return;
+    if (dx < 0) goSlide(currentSlide + 1);
+    else goSlide(currentSlide - 1);
+  }, { passive: true });
+
+  // Close help when clicking outside
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.help-btn') && !e.target.closest('.help-panel')) {
+      document.getElementById('helpPanel').classList.remove('open');
+    }
+  });
+
+  goSlide(1);
+</script>
+
+</body>
+</html>
